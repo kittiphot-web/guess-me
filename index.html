@@ -86,6 +86,26 @@ form.say input{flex:1;min-height:44px;border:2px solid var(--line);border-radius
 .pick{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
 .pick:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 .pick input{position:absolute;opacity:0;width:1px;height:1px}
+#sumBox{margin:8px 0 32px;padding:20px;border-radius:20px;background:var(--card);border:2px solid var(--line)}
+#sumBox h3{margin-top:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 20px}
+.kpis div{background:var(--soft);border-radius:14px;padding:12px}
+.kpis b{display:block;font:600 30px/1.1 Mitr,sans-serif}
+.kpis span{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sumTools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.c{min-width:14em}
+.topn{font-weight:600}
+.tie{color:var(--blue);font-size:13px}
+.bar1{height:8px;border-radius:4px;background:var(--sun);margin-top:4px}
+.zero{color:var(--mute)}
+#toSum[hidden],#toWheel[hidden]{display:none}
+#toWheel{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;font-weight:600;color:inherit;text-decoration:none}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}td.c{min-width:0}}
 dialog{border:0;border-radius:20px;padding:24px;max-width:min(420px,92vw);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(8,30,22,.7)}
 dialog h2{margin:0 0 6px;font-size:26px}
@@ -132,6 +152,8 @@ dialog .go{width:100%}
     <button class="chip" id="fAll" aria-pressed="true">ทั้งหมด</button>
     <button class="chip" id="fMine" aria-pressed="false">ที่ฉันยังไม่ทาย</button>
     <input id="q" type="search" placeholder="ค้นหาคำใบ้ คำทาย หรือชื่อคนทาย" aria-label="ค้นหา">
+    <button class="ghost" id="toSum" hidden>ดูสรุปผล</button>
+    <a class="ghost" id="toWheel" href="wheel.html" target="_blank" rel="noopener" hidden>เปิดวงล้อประกาศ</a>
   </div>
   <p class="who-am-i">ทายในชื่อ: <b id="myName">–</b><button class="link" id="rename">เปลี่ยนชื่อ</button></p>
   <p id="status" role="status">กำลังโหลด…</p>
@@ -147,6 +169,22 @@ dialog .go{width:100%}
     <p class="note" id="admLoginMsg"></p>
   </div>
   <div id="admPanel" hidden>
+    <div id="sumBox">
+      <h3>สรุปผลการทาย</h3>
+      <p class="note">อัปเดตอัตโนมัติเมื่อมีคนทาย ส่วนนี้เห็นเฉพาะในโหมดผู้จัด</p>
+      <div class="kpis" id="kpis"></div>
+      <div class="sumTools">
+        <button class="go" id="csvSum">ดาวน์โหลดสรุป (CSV)</button>
+        <button class="ghost" id="csvAll">ดาวน์โหลดคำทายทั้งหมด (CSV)</button>
+        <button class="ghost" id="copySum">คัดลอกตารางไปวางใน Excel</button>
+        <span class="note" id="sumMsg"></span>
+      </div>
+      <h3>ผลโหวตแต่ละคำใบ้</h3>
+      <div class="scroll"><table class="stack" id="sumTable"><thead><tr><th>ข้อ</th><th>คำใบ้</th><th>ชื่อที่ถูกโหวตมากสุด</th><th>อันดับ 2</th><th>คนทาย</th></tr></thead><tbody></tbody></table></div>
+      <h3>คนที่ร่วมทายมากที่สุด</h3>
+      <div class="scroll"><table class="stack" id="playTable"><thead><tr><th>อันดับ</th><th>ชื่อ</th><th>ทายไปกี่ข้อ</th><th>คำทายทั้งหมด</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <h3>เพิ่มคำใบ้</h3>
     <p class="note">วางคำใบ้บรรทัดละข้อ แล้วกดเพิ่ม ลบคำใบ้ได้ที่ปุ่มท้ายการ์ด</p>
     <textarea id="bulk" aria-label="คำใบ้ใหม่"></textarea>
     <div class="row"><button class="go" id="addBtn">เพิ่มคำใบ้</button><span id="admMsg" class="note"></span></div>
@@ -263,7 +301,46 @@ function render(){
   $('#sGuess').textContent=guesses.length;
   if(!sorted.length)status('ยังไม่มีคำใบ้ รอผู้จัดเกมเพิ่มสักครู่นะ');
   else status(sorted.some(c=>!els[c.id].hidden)?'':'ไม่มีคำใบ้ที่ตรงกับตัวกรอง');
+  summary(sorted,by);
 }
+
+let sumRows=[],playRows=[];
+function summary(sorted,by){
+  if(!adminPw)return;
+  sumRows=sorted.map(c=>{
+    const list=by[c.id]||[],people=new Set(list.map(x=>x.user_id)).size,v=tally(list);
+    const topN=v[0]?.n||0,top=v.filter(x=>x.n===topN).map(x=>x.label),sec=v.find(x=>x.n<topN);
+    return {n:c.n,text:c.text,people,guesses:list.length,top,topN,pct:people?Math.round(topN/people*100):0,sec:sec?sec.label:'',secN:sec?sec.n:0};
+  });
+  const pl={};
+  for(const g of guesses){const p=pl[g.user_id]||(pl[g.user_id]={name:g.name,clues:new Set(),n:0});p.name=g.name;p.clues.add(g.clue_id);p.n++}
+  playRows=Object.values(pl).map(p=>({name:p.name,clues:p.clues.size,n:p.n})).sort((a,b)=>b.clues-a.clues||b.n-a.n||a.name.localeCompare(b.name,'th'));
+  const empty=sumRows.filter(r=>!r.people).length;
+  $('#kpis').innerHTML=[[sumRows.length,'คำใบ้'],[playRows.length,'คนร่วมทาย'],[guesses.length,'คำทายทั้งหมด'],[empty,'คำใบ้ที่ยังไม่มีคนทาย']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+  $('#sumTable tbody').innerHTML=sumRows.map(r=>`<tr><td>#${r.n}</td><td class="c">${esc(r.text)}</td><td>${r.topN?`<span class="topn">${esc(r.top.join(', '))}</span> · ${r.topN} คน (${r.pct}%)${r.top.length>1?'<div class="tie">คะแนนเสมอ</div>':''}<div class="bar1" style="width:${r.pct}%"></div>`:'<span class="zero">ยังไม่มีคนทาย</span>'}</td><td>${r.secN?`${esc(r.sec)} · ${r.secN} คน`:''}</td><td>${r.people}</td></tr>`).join('');
+  $('#playTable tbody').innerHTML=playRows.length?playRows.slice(0,20).map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${p.clues} / ${sumRows.length}</td><td>${p.n}</td></tr>`).join(''):'<tr><td colspan="4" class="zero">ยังไม่มีใครทาย</td></tr>';
+}
+const csvCell=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const toCsv=rows=>'\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+function sumTable(){return [['ข้อ','คำใบ้','ชื่อที่ถูกโหวตมากสุด','จำนวนคนโหวต','เปอร์เซ็นต์','อันดับ 2','โหวตอันดับ 2','คนทายทั้งหมด','คำทายทั้งหมด'],...sumRows.map(r=>[r.n,r.text,r.top.join(' / '),r.topN,r.pct+'%',r.sec,r.secN||'',r.people,r.guesses])]}
+function saveFile(name,text){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=name;
+  document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`};
+$('#csvSum').addEventListener('click',()=>{saveFile('guess-me-summary_'+stamp()+'.csv',toCsv(sumTable()));$('#sumMsg').textContent='ดาวน์โหลดแล้ว'});
+$('#csvAll').addEventListener('click',()=>{
+  const cn={};for(const c of clues)cn[c.id]=c;
+  const rows=[['ข้อ','คำใบ้','ชื่อคนทาย','คำทาย','เวลา'],...guesses.map(g=>[cn[g.clue_id]?.n??'',cn[g.clue_id]?.text??'',g.name,g.text,new Date(g.created_at).toLocaleString('th-TH')])];
+  saveFile('guess-me-all-guesses_'+stamp()+'.csv',toCsv(rows));$('#sumMsg').textContent='ดาวน์โหลดแล้ว';
+});
+$('#copySum').addEventListener('click',async()=>{
+  const tsv=sumTable().map(r=>r.map(v=>String(v).replace(/[\t\n]/g,' ')).join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(tsv);$('#sumMsg').textContent='คัดลอกแล้ว วางใน Excel หรือ Google Sheets ได้เลย'}
+  catch(e){$('#sumMsg').textContent='คัดลอกไม่ได้ ลองใช้ปุ่มดาวน์โหลดแทน'}
+});
+$('#toSum').addEventListener('click',()=>$('#sumBox').scrollIntoView({behavior:'smooth'}));
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
 
 async function fetchAll(table,cols,order){
   let out=[],from=0;
@@ -323,12 +400,12 @@ async function enterAdmin(pw,quiet){
   const {data,error}=await sb.rpc('admin_check',{p_pw:pw});
   if(error||!data){if(!quiet)$('#admLoginMsg').textContent=error?'ตรวจรหัสไม่ได้: '+errMsg(error):'รหัสไม่ถูกต้อง';SS.set('gm_admin','');return}
   adminPw=pw;SS.set('gm_admin',pw);
-  $('#admLogin').hidden=true;$('#admPanel').hidden=false;
+  $('#admLogin').hidden=true;$('#admPanel').hidden=false;$('#toSum').hidden=false;$('#toWheel').hidden=false;
   for(const id in els){els[id].remove();delete els[id]}
   render();
 }
 $('#admForm').addEventListener('submit',e=>{e.preventDefault();const pw=$('#admPw').value;if(pw&&sb)enterAdmin(pw)});
-$('#admOut').addEventListener('click',()=>{adminPw='';SS.set('gm_admin','');$('#admPw').value='';$('#admLogin').hidden=false;$('#admPanel').hidden=true;for(const id in els){els[id].remove();delete els[id]}render()});
+$('#admOut').addEventListener('click',()=>{adminPw='';SS.set('gm_admin','');$('#admPw').value='';$('#admLogin').hidden=false;$('#admPanel').hidden=true;$('#toSum').hidden=true;$('#toWheel').hidden=true;for(const id in els){els[id].remove();delete els[id]}render()});
 $('#addBtn').addEventListener('click',async()=>{
   const lines=$('#bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);
   if(!lines.length)return;

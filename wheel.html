@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>วงล้อคำใบ้ Guess Me 🎁</title>
+<meta name="description" content="หมุนวงล้อสุ่มคำใบ้ สำหรับใช้ตอนประกาศ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--pine:#0f3d2e;--deep:#082519;--gold:#f2c14e;--red:#c8102e;--snow:#fbfaf6}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--pine);color:#fff;font:17px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+button,a.btn{font:600 16px "IBM Plex Sans Thai",sans-serif;min-height:44px;border:2px solid #3b6b59;border-radius:12px;padding:0 16px;background:transparent;color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,a.btn:hover{background:#1b5240}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.snow i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.45}
+@media(prefers-reduced-motion:no-preference){.snow i{animation:fall linear infinite}@keyframes fall{to{transform:translate(30px,105vh)}}}
+header{position:relative;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 28px}
+h1{font:600 clamp(22px,2.6vw,34px)/1.2 Mitr,sans-serif;margin:0;flex:1 1 260px}
+main{position:relative;flex:1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,4vw,64px);align-items:center;padding:0 clamp(20px,4vw,64px) 24px}
+.stage{position:relative;width:min(54vw,max(300px,calc(100vh - 185px)));aspect-ratio:1;margin-right:14px}
+#wheel{width:100%;height:100%;display:block;overflow:visible}
+.ptr{position:absolute;right:-26px;top:50%;width:64px;height:52px;transform:translateY(-50%);filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+#spin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:21%;height:21%;min-height:0;padding:0;border-radius:50%;border:5px solid #fff;background:var(--red);font:600 clamp(18px,2.4vw,34px)/1 Mitr,sans-serif}
+#spin:hover:not(:disabled){background:#a90d26}
+#spin:disabled{opacity:1}
+#left{color:var(--gold);font-weight:600;margin:0 0 10px;font-size:18px}
+#num{display:inline-block;background:var(--gold);color:var(--deep);border-radius:14px;padding:2px 20px;font:600 clamp(26px,3vw,42px)/1.4 Mitr,sans-serif}
+#clue{font:600 clamp(30px,4.2vw,64px)/1.35 Mitr,"IBM Plex Sans Thai",sans-serif;margin:16px 0 24px;overflow-wrap:anywhere;white-space:pre-wrap}
+#clue.long{font-size:clamp(26px,3vw,46px)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.main{background:var(--gold);border-color:var(--gold);color:var(--deep)}
+.main:hover:not(:disabled){background:#ffd672}
+#votes{margin-top:22px;max-width:720px}
+.v{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:14px;align-items:center;padding:5px 0;font-size:clamp(17px,1.6vw,24px)}
+.v span:first-child{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v .tr{height:18px;border-radius:9px;background:var(--deep);overflow:hidden}
+.v i{display:block;height:100%;border-radius:9px;background:var(--gold)}
+.v b{white-space:nowrap}
+footer{position:relative;background:var(--deep);padding:12px 28px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:15px}
+footer label{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+footer input{width:20px;height:20px;accent-color:var(--gold)}
+#hist{flex:1 1 300px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#hist button{min-height:36px;padding:0 10px;font-size:14px}
+@media(max-width:860px){header{padding:14px 16px}main{grid-template-columns:minmax(0,1fr);padding:0 16px 24px;align-items:start}.stage{width:min(calc(100vw - 60px),560px);margin:0 auto}footer{padding:12px 16px}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<header>
+  <h1>วงล้อคำใบ้ Guess Me 🎁</h1>
+  <button id="sound" aria-pressed="true">เสียง: เปิด</button>
+  <button id="full">เต็มจอ</button>
+  <a class="btn" href="./">กลับหน้าเกม</a>
+</header>
+<main>
+  <div class="stage">
+    <svg id="wheel" viewBox="0 0 1000 1000" role="img" aria-label="วงล้อคำใบ้"><circle cx="500" cy="500" r="497" fill="#f2c14e"/><g id="rot"></g></svg>
+    <svg class="ptr" viewBox="0 0 64 52" aria-hidden="true"><path d="M4 26L60 3v46z" fill="#fff" stroke="#082519" stroke-width="3" stroke-linejoin="round"/></svg>
+    <button id="spin" disabled>หมุน</button>
+  </div>
+  <section>
+    <p id="left"></p>
+    <div id="result" aria-live="polite">
+      <span id="num" hidden></span>
+      <p id="clue">กำลังโหลดคำใบ้…</p>
+    </div>
+    <div class="acts" id="acts" hidden>
+      <button class="main" id="showVotes">ดูผลโหวต</button>
+      <button id="again">หมุนข้อต่อไป</button>
+    </div>
+    <div id="votes" hidden></div>
+  </section>
+</main>
+<footer>
+  <label><input type="checkbox" id="remove" checked> ออกแล้วเอาออกจากวงล้อ</label>
+  <div id="hist"></div>
+  <button id="reset">เริ่มใหม่ทั้งหมด</button>
+</footer>
+<script src="config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(!calm)$('#snow').innerHTML=Array.from({length:45},()=>{const z=2+Math.random()*5;return`<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;animation-duration:${10+Math.random()*12}s;animation-delay:-${Math.random()*22}s"></i>`}).join('');
+
+// จำข้อที่ออกแล้วไว้ในเครื่องนี้ รีเฟรชแล้วไม่หาย
+const KEY='gm_wheel';
+let save={done:[],remove:true,sound:true};
+try{save={...save,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+
+const cfg=window.GAME_CONFIG||{};
+async function api(path){
+  const r=await fetch(cfg.SUPABASE_URL.trim().replace(/\/+$/,'')+'/rest/v1/'+path,{headers:{apikey:cfg.SUPABASE_KEY.trim()},cache:'no-store'});
+  if(!r.ok)throw new Error((await r.json().catch(()=>({}))).message||'HTTP '+r.status);
+  return r.json();
+}
+
+let clues=[],pool=[],angle=0,busy=false,current=null;
+const cut=(s,n)=>{
+  const a=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('th',{granularity:'grapheme'}).segment(s)].map(x=>x.segment):[...s];
+  return a.length>n?a.slice(0,n-1).join('').trimEnd()+'…':s;
+};
+const COLORS=[['#c8102e','#fff'],['#fbfaf6','#14231c'],['#1f6b4a','#fff'],['#f2c14e','#14231c']];
+const pt=(deg,r)=>{const a=deg*Math.PI/180;return (500+r*Math.cos(a)).toFixed(2)+' '+(500+r*Math.sin(a)).toFixed(2)};
+
+function buildPool(){pool=save.remove?clues.filter(c=>!save.done.includes(c.id)):[...clues]}
+function draw(){
+  const n=pool.length,g=$('#rot');
+  if(!n){g.innerHTML='<circle cx="500" cy="500" r="480" fill="#1f6b4a"/>';return}
+  const step=360/n,size=Math.max(19,Math.min(34,step*2.3)),max=Math.floor(300/(size*.5));
+  g.innerHTML=pool.map((c,i)=>{
+    // ช่องสุดท้ายห้ามสีซ้ำกับช่องแรก
+    const [bg,fg]=COLORS[n%4===1&&i===n-1&&n>1?1+(i+1)%2:i%4];
+    const a=i*step,b=a+step,m=a+step/2;
+    const shape=n===1?`<circle cx="500" cy="500" r="480" fill="${bg}"/>`:`<path d="M500 500L${pt(a,480)}A480 480 0 ${step>180?1:0} 1 ${pt(b,480)}Z" fill="${bg}"/>`;
+    return shape+`<text transform="rotate(${m} 500 500)" x="962" y="500" dy=".35em" text-anchor="end" fill="${fg}" font-family="IBM Plex Sans Thai,sans-serif" font-weight="600" font-size="${size}">${esc(cut(c.n+'. '+c.text,max))}</text>`;
+  }).join('');
+}
+const turn=()=>$('#rot').setAttribute('transform',`rotate(${angle} 500 500)`);
+
+function info(){
+  const left=clues.filter(c=>!save.done.includes(c.id)).length;
+  $('#left').textContent=clues.length?`เหลือ ${left} จาก ${clues.length} ข้อ`:'';
+  $('#remove').checked=save.remove;
+  $('#sound').textContent='เสียง: '+(save.sound?'เปิด':'ปิด');$('#sound').setAttribute('aria-pressed',save.sound);
+  const done=save.done.map(id=>clues.find(c=>c.id===id)).filter(Boolean);
+  $('#hist').innerHTML=done.length?'<span>ออกแล้ว:</span>'+done.map(c=>`<button data-id="${c.id}" title="${esc(c.text)}" aria-label="เปิดคำใบ้ข้อ ${c.n} อีกครั้ง">#${c.n}</button>`).join(''):'<span>ยังไม่มีข้อที่ออก</span>';
+  const can=!busy&&(save.remove?left:clues.length)>0;
+  $('#spin').disabled=$('#again').disabled=!can;
+  $('#reset').disabled=busy;$('#remove').disabled=busy;
+  for(const b of $('#hist').querySelectorAll('button'))b.disabled=busy;
+}
+function message(t){$('#num').hidden=true;$('#clue').className='';$('#clue').textContent=t;$('#acts').hidden=true;$('#votes').hidden=true}
+function show(c){
+  current=c;
+  $('#num').hidden=false;$('#num').textContent='#'+c.n;
+  $('#clue').textContent=c.text;$('#clue').className=[...c.text].length>45?'long':'';
+  $('#acts').hidden=false;$('#votes').hidden=true;$('#showVotes').textContent='ดูผลโหวต';
+}
+
+let ac=null;
+function beep(f,d,v,at=0){
+  if(!save.sound)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;
+    o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+  }catch(e){}
+}
+// สุ่มแบบทุกข้อมีโอกาสเท่ากัน
+function pick(n){const lim=Math.floor(4294967296/n)*n,u=new Uint32Array(1);do crypto.getRandomValues(u);while(u[0]>=lim);return u[0]%n}
+
+function spin(){
+  if(busy)return;
+  buildPool();
+  if(!pool.length)return;
+  draw();
+  busy=true;message('กำลังสุ่ม…');info();
+  const n=pool.length,step=360/n,i=pick(n),win=pool[i];
+  const stop=-(i+.5)*step+(n>1?(Math.random()-.5)*step*.7:0);
+  const from=((angle%360)+360)%360;
+  const to=from+((((stop-from)%360)+360)%360)+360*(calm?0:6);
+  const dur=calm?300:6500,t0=performance.now();
+  let last=Math.floor(from/step),ended=false,lastBeep=0;
+  const end=()=>{
+    if(ended)return;ended=true;clearTimeout(guard);
+    angle=to%360;turn();busy=false;
+    if(!save.done.includes(win.id))save.done.push(win.id);
+    store();show(win);info();
+    [523,659,784,1047].forEach((f,k)=>beep(f,.35,.18,k*.11));
+  };
+  const guard=setTimeout(end,dur+400);
+  const frame=now=>{
+    if(ended)return;
+    const p=Math.max(0,Math.min(1,(now-t0)/dur));
+    angle=from+(to-from)*(1-Math.pow(1-p,4));turn();
+    const k=Math.floor(angle/step);if(k!==last){last=k;if(now-lastBeep>45){lastBeep=now;beep(900,.04,.07)}}
+    p<1?requestAnimationFrame(frame):end();
+  };
+  requestAnimationFrame(frame);
+}
+
+// นับโหวตแบบเดียวกับหน้าเกม
+const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,'');
+const key=s=>norm(s).replace(/^(พี่|น้อง|คุณ|khun|k\.|p'|p\.)/,'').replace(/[.!?,'"“”ๆ]+$/,'')||norm(s);
+function tally(list){
+  const m=new Map();
+  for(const x of list){const k=key(x.text);if(!k)continue;let v=m.get(k);if(!v)m.set(k,v={who:new Set(),forms:{}});v.who.add(x.user_id);const f=x.text.trim();v.forms[f]=(v.forms[f]||0)+1}
+  return [...m.values()].map(v=>({n:v.who.size,label:Object.entries(v.forms).sort((a,b)=>b[1]-a[1])[0][0]})).sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label,'th'));
+}
+$('#showVotes').addEventListener('click',async()=>{
+  const box=$('#votes'),c=current;
+  if(!box.hidden){box.hidden=true;$('#showVotes').textContent='ดูผลโหวต';return}
+  $('#showVotes').textContent='ซ่อนผลโหวต';box.hidden=false;box.textContent='กำลังโหลด…';
+  try{
+    const g=await api('guesses?select=user_id,text&order=created_at&clue_id=eq.'+encodeURIComponent(c.id));
+    if(c!==current)return;
+    const v=tally(g),people=new Set(g.map(x=>x.user_id)).size;
+    box.innerHTML=v.length?v.slice(0,5).map(x=>`<div class="v"><span>${esc(x.label)}</span><span class="tr"><i style="width:${Math.round(x.n/people*100)}%"></i></span><b>${x.n} คน</b></div>`).join('')+`<p>มีคนทายข้อนี้ ${people} คน${v.length>5?' และยังมีชื่ออื่นอีก '+(v.length-5)+' ชื่อ':''}</p>`:'ข้อนี้ยังไม่มีคนทาย';
+  }catch(e){if(c===current)box.textContent='โหลดผลโหวตไม่ได้: '+e.message}
+});
+
+$('#spin').addEventListener('click',spin);
+$('#again').addEventListener('click',spin);
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!e.target.closest?.('button,a,input')){e.preventDefault();spin()}});
+$('#hist').addEventListener('click',e=>{const b=e.target.closest('button'),c=b&&clues.find(x=>String(x.id)===b.dataset.id);if(c&&!busy)show(c)});
+$('#remove').addEventListener('change',e=>{save.remove=e.target.checked;store();buildPool();draw();info()});
+$('#sound').addEventListener('click',()=>{save.sound=!save.sound;store();info()});
+$('#full').addEventListener('click',()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})});
+document.addEventListener('fullscreenchange',()=>{$('#full').textContent=document.fullscreenElement?'ออกจากเต็มจอ':'เต็มจอ'});
+let sure=0;
+$('#reset').addEventListener('click',()=>{
+  const b=$('#reset');
+  if(!sure){b.textContent='กดอีกครั้งเพื่อเริ่มใหม่';sure=setTimeout(()=>{sure=0;b.textContent='เริ่มใหม่ทั้งหมด'},4000);return}
+  clearTimeout(sure);sure=0;b.textContent='เริ่มใหม่ทั้งหมด';
+  save.done=[];store();current=null;buildPool();draw();message('กดปุ่มหมุนเพื่อสุ่มคำใบ้');info();
+});
+
+(async()=>{
+  if(!/^https:\/\//.test(cfg.SUPABASE_URL||'')||!cfg.SUPABASE_KEY||/วาง/.test(cfg.SUPABASE_KEY)){message('ยังไม่ได้ใส่ค่า Supabase ในไฟล์ config.js');return}
+  try{clues=await api('clues?select=id,n,text&order=n')}
+  catch(e){message('โหลดคำใบ้ไม่ได้: '+e.message);return}
+  save.done=save.done.filter(id=>clues.some(c=>c.id===id));
+  buildPool();draw();turn();
+  message(!clues.length?'ยังไม่มีคำใบ้ในเกม':pool.length?'กดปุ่มหมุนเพื่อสุ่มคำใบ้':'ออกครบทุกข้อแล้ว 🎉');
+  info();
+})();
+}
+</script>
+</body>
+</html>
