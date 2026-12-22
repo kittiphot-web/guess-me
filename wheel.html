@@ -209,7 +209,7 @@ $('#showVotes').addEventListener('click',async()=>{
     const g=await api('guesses?select=user_id,text&order=created_at&clue_id=eq.'+encodeURIComponent(c.id));
     if(c!==current)return;
     const v=tally(g),people=new Set(g.map(x=>x.user_id)).size;
-    box.innerHTML=v.length?v.slice(0,5).map(x=>`<div class="v"><span>${esc(x.label)}</span><span class="tr"><i style="width:${Math.round(x.n/people*100)}%"></i></span><b>${x.n} คน</b>${x.also.length?`<small>/ ${esc(x.also.join(' / '))}</small>`:''}</div>`).join('')+`<p>มีคนทายข้อนี้ ${people} คน${v.length>5?' และยังมีชื่ออื่นอีก '+(v.length-5)+' ชื่อ':''}</p>`:'ข้อนี้ยังไม่มีคนทาย';
+    box.innerHTML=v.length?v.map(x=>`<div class="v"><span>${esc(x.label)}</span><span class="tr"><i style="width:${Math.round(x.n/people*100)}%"></i></span><b>${x.n} คน</b>${x.also.length?`<small>/ ${esc(x.also.join(' / '))}</small>`:''}</div>`).join('')+`<p>มีคนทายข้อนี้ ${people} คน</p>`:'ข้อนี้ยังไม่มีคนทาย';
   }catch(e){if(c===current)box.textContent='โหลดผลโหวตไม่ได้: '+e.message}
 });
 
