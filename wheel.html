@@ -83,6 +83,7 @@ footer input{width:20px;height:20px;accent-color:var(--gold)}
   <button id="reset">เริ่มใหม่ทั้งหมด</button>
 </footer>
 <script src="config.js"></script>
+<script src="names.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -194,8 +195,8 @@ const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,'');
 const key=s=>norm(s).replace(/^(พี่|น้อง|คุณ|khun|k\.|p'|p\.)/,'').replace(/[.!?,'"“”ๆ]+$/,'')||norm(s);
 function tally(list){
   const m=new Map();
-  for(const x of list){const k=key(x.text);if(!k)continue;let v=m.get(k);if(!v)m.set(k,v={who:new Set(),forms:{}});v.who.add(x.user_id);const f=x.text.trim();v.forms[f]=(v.forms[f]||0)+1}
-  return [...m.values()].map(v=>({n:v.who.size,label:Object.entries(v.forms).sort((a,b)=>b[1]-a[1])[0][0]})).sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label,'th'));
+  for(const x of list){const who=window.gameName?.(x.text),k=who?"="+who:key(x.text);if(!k)continue;let v=m.get(k);if(!v)m.set(k,v={who:new Set(),forms:{},label:who});v.who.add(x.user_id);const f=x.text.trim();v.forms[f]=(v.forms[f]||0)+1}
+  return [...m.values()].map(v=>({n:v.who.size,label:v.label||Object.entries(v.forms).sort((a,b)=>b[1]-a[1])[0][0]})).sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label,'th'));
 }
 $('#showVotes').addEventListener('click',async()=>{
   const box=$('#votes'),c=current;

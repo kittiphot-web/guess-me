@@ -209,6 +209,7 @@ dialog .go{width:100%}
 </dialog>
 
 <script src="config.js"></script>
+<script src="names.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 {
@@ -230,11 +231,11 @@ const ago=iso=>{const at=Date.parse(iso);const m=Math.round((Date.now()-at)/6000
 function tally(list){
   const m=new Map();
   for(const x of list){
-    const k=key(x.text);if(!k)continue;
-    let v=m.get(k);if(!v)m.set(k,v={who:new Set(),forms:{}});
+    const who=window.gameName?.(x.text),k=who?"="+who:key(x.text);if(!k)continue;
+    let v=m.get(k);if(!v)m.set(k,v={who:new Set(),forms:{},label:who});
     v.who.add(x.user_id);const f=x.text.trim();v.forms[f]=(v.forms[f]||0)+1;
   }
-  return [...m.values()].map(v=>({n:v.who.size,label:Object.entries(v.forms).sort((a,b)=>b[1]-a[1])[0][0]})).sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label,'th'));
+  return [...m.values()].map(v=>({n:v.who.size,label:v.label||Object.entries(v.forms).sort((a,b)=>b[1]-a[1])[0][0]})).sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label,'th'));
 }
 const nm=g=>g.user_id===me?(g.name+' (คุณ)'):g.name;
 const ini=s=>String(s||'?').trim().charAt(0).toUpperCase()||'?';
@@ -331,7 +332,7 @@ const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.g
 $('#csvSum').addEventListener('click',()=>{saveFile('guess-me-summary_'+stamp()+'.csv',toCsv(sumTable()));$('#sumMsg').textContent='ดาวน์โหลดแล้ว'});
 $('#csvAll').addEventListener('click',()=>{
   const cn={};for(const c of clues)cn[c.id]=c;
-  const rows=[['ข้อ','คำใบ้','ชื่อคนทาย','คำทาย','เวลา'],...guesses.map(g=>[cn[g.clue_id]?.n??'',cn[g.clue_id]?.text??'',g.name,g.text,new Date(g.created_at).toLocaleString('th-TH')])];
+  const rows=[['ข้อ','คำใบ้','ชื่อคนทาย','คำทาย','นับเป็น','เวลา'],...guesses.map(g=>[cn[g.clue_id]?.n??'',cn[g.clue_id]?.text??'',g.name,g.text,window.gameName?.(g.text)||'',new Date(g.created_at).toLocaleString('th-TH')])];
   saveFile('guess-me-all-guesses_'+stamp()+'.csv',toCsv(rows));$('#sumMsg').textContent='ดาวน์โหลดแล้ว';
 });
 $('#copySum').addEventListener('click',async()=>{
