@@ -105,8 +105,8 @@ td.c{min-width:14em}
 .tie{color:var(--blue);font-size:13px}
 .bar1{height:8px;border-radius:4px;background:var(--sun);margin-top:4px}
 .zero{color:var(--mute)}
-#toSum[hidden],#toWheel[hidden]{display:none}
-#toWheel{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;font-weight:600;color:inherit;text-decoration:none}
+#toSum[hidden],#toWheel[hidden],#toCards[hidden]{display:none}
+#toWheel,#toCards{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;font-weight:600;color:inherit;text-decoration:none}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}td.c{min-width:0}}
 dialog{border:0;border-radius:20px;padding:24px;max-width:min(420px,92vw);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(8,30,22,.7)}
@@ -156,6 +156,7 @@ dialog .go{width:100%}
     <input id="q" type="search" placeholder="ค้นหาคำใบ้ คำทาย หรือชื่อคนทาย" aria-label="ค้นหา">
     <button class="ghost" id="toSum" hidden>ดูสรุปผล</button>
     <a class="ghost" id="toWheel" href="wheel.html" target="_blank" rel="noopener" hidden>เปิดวงล้อประกาศ</a>
+    <a class="ghost" id="toCards" href="cards.html" target="_blank" rel="noopener" hidden>เปิดการ์ดคำใบ้</a>
   </div>
   <p class="who-am-i">ทายในชื่อ: <b id="myName">–</b><button class="link" id="rename">เปลี่ยนชื่อ</button></p>
   <p id="status" role="status">กำลังโหลด…</p>
@@ -413,12 +414,12 @@ async function enterAdmin(pw,quiet){
   const {data,error}=await sb.rpc('admin_check',{p_pw:pw});
   if(error||!data){if(!quiet)$('#admLoginMsg').textContent=error?'ตรวจรหัสไม่ได้: '+errMsg(error):'รหัสไม่ถูกต้อง';SS.set('gm_admin','');return}
   adminPw=pw;SS.set('gm_admin',pw);
-  $('#admLogin').hidden=true;$('#admPanel').hidden=false;$('#toSum').hidden=false;$('#toWheel').hidden=false;
+  $('#admLogin').hidden=true;$('#admPanel').hidden=false;$('#toSum').hidden=false;$('#toWheel').hidden=false;$('#toCards').hidden=false;
   for(const id in els){els[id].remove();delete els[id]}
   render();
 }
 $('#admForm').addEventListener('submit',e=>{e.preventDefault();const pw=$('#admPw').value;if(pw&&sb)enterAdmin(pw)});
-$('#admOut').addEventListener('click',()=>{adminPw='';SS.set('gm_admin','');$('#admPw').value='';$('#admLogin').hidden=false;$('#admPanel').hidden=true;$('#toSum').hidden=true;$('#toWheel').hidden=true;for(const id in els){els[id].remove();delete els[id]}render()});
+$('#admOut').addEventListener('click',()=>{adminPw='';SS.set('gm_admin','');$('#admPw').value='';$('#admLogin').hidden=false;$('#admPanel').hidden=true;$('#toSum').hidden=true;$('#toWheel').hidden=true;$('#toCards').hidden=true;for(const id in els){els[id].remove();delete els[id]}render()});
 $('#addBtn').addEventListener('click',async()=>{
   const lines=$('#bulk').value.split('\n').map(s=>s.trim()).filter(Boolean);
   if(!lines.length)return;
