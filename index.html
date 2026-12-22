@@ -58,6 +58,8 @@ h1{font-size:clamp(40px,7vw,64px);line-height:1.05;margin:0 0 12px}
 .pr span:first-child{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pr .tr{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}
 .pr i{display:block;height:100%;background:var(--sun);border-radius:7px}
+.pr small{grid-column:1/-1;margin-top:-4px;font-size:14px;line-height:1.45;color:var(--mute);overflow-wrap:anywhere}
+.pr.lead{margin:0;padding:0;max-width:none;font-size:15px}
 .pr.lead i{background:var(--blue)}
 .pr b{font:600 15px Mitr,sans-serif;white-space:nowrap}
 .ph{font-size:13px;color:var(--mute);margin:0}
@@ -176,11 +178,15 @@ dialog .go{width:100%}
       <div class="sumTools">
         <button class="go" id="csvSum">ดาวน์โหลดสรุป (CSV)</button>
         <button class="ghost" id="csvAll">ดาวน์โหลดคำทายทั้งหมด (CSV)</button>
+        <button class="ghost" id="csvNames">ดาวน์โหลดรวมชื่อรายคน (CSV)</button>
         <button class="ghost" id="copySum">คัดลอกตารางไปวางใน Excel</button>
         <span class="note" id="sumMsg"></span>
       </div>
       <h3>ผลโหวตแต่ละคำใบ้</h3>
       <div class="scroll"><table class="stack" id="sumTable"><thead><tr><th>ข้อ</th><th>คำใบ้</th><th>ชื่อที่ถูกโหวตมากสุด</th><th>อันดับ 2</th><th>คนทาย</th></tr></thead><tbody></tbody></table></div>
+      <h3>รวมชื่อรายคน</h3>
+      <p class="note">ตัวหนาคือชื่อหลักที่ใช้นับ ต่อด้วยทุกแบบที่คนพิมพ์มา</p>
+      <div class="scroll"><table class="stack" id="nameTable"><thead><tr><th>ลำดับ</th><th>ชื่อหลัก / ชื่อที่คนพิมพ์มา</th><th>ถูกทายกี่ครั้ง</th><th>ในกี่ข้อ</th></tr></thead><tbody></tbody></table></div>
       <h3>คนที่ร่วมทายมากที่สุด</h3>
       <div class="scroll"><table class="stack" id="playTable"><thead><tr><th>อันดับ</th><th>ชื่อ</th><th>ทายไปกี่ข้อ</th><th>คำทายทั้งหมด</th></tr></thead><tbody></tbody></table></div>
     </div>
@@ -228,6 +234,9 @@ const els={},drafts={};
 const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,'');
 const key=s=>norm(s).replace(/^(พี่|น้อง|คุณ|khun|k\.|p'|p\.)/,'').replace(/[.!?,'"“”ๆ]+$/,'')||norm(s);
 const ago=iso=>{const at=Date.parse(iso);const m=Math.round((Date.now()-at)/60000);if(m<1)return'เมื่อกี้';if(m<60)return m+' นาทีที่แล้ว';return new Date(at).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
+// ชื่อหลัก ตามด้วยทุกแบบที่คนพิมพ์มา เช่น กิ๊ฟ / พี่กิ๊ฟ / พี่กิฟ
+const names=v=>{const f=Object.entries(v.forms).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),label=v.label||f[0];return{label,also:f.filter(x=>x!==label)}};
+const full=v=>[v.label,...v.also].join(' / ');
 function tally(list){
   const m=new Map();
   for(const x of list){
@@ -235,7 +244,7 @@ function tally(list){
     let v=m.get(k);if(!v)m.set(k,v={who:new Set(),forms:{},label:who});
     v.who.add(x.user_id);const f=x.text.trim();v.forms[f]=(v.forms[f]||0)+1;
   }
-  return [...m.values()].map(v=>({n:v.who.size,label:v.label||Object.entries(v.forms).sort((a,b)=>b[1]-a[1])[0][0]})).sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label,'th'));
+  return [...m.values()].map(v=>({n:v.who.size,...names(v)})).sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label,'th'));
 }
 const nm=g=>g.user_id===me?(g.name+' (คุณ)'):g.name;
 const ini=s=>String(s||'?').trim().charAt(0).toUpperCase()||'?';
@@ -286,7 +295,7 @@ function render(){
     el.querySelector('.clue').textContent=c.text||'';
     const votes=tally(list),max=votes[0]?.n||0;
     el.querySelector('.ph').textContent=votes.length?'ผลโหวต (นับ 1 คนต่อ 1 ชื่อ)':'';
-    el.querySelector('.poll').innerHTML=votes.slice(0,6).map(v=>`<div class="pr${v.n===max?' lead':''}"><span title="${esc(v.label)}">${esc(v.label)}</span><span class="tr"><i style="width:${Math.round(v.n/people*100)}%"></i></span><b>${v.n} คน · ${Math.round(v.n/people*100)}%</b></div>`).join('')+(votes.length>6?`<p class="ph">และอีก ${votes.length-6} ชื่อ</p>`:'');
+    el.querySelector('.poll').innerHTML=votes.slice(0,6).map(v=>`<div class="pr${v.n===max?' lead':''}"><span title="${esc(v.label)}">${esc(v.label)}</span><span class="tr"><i style="width:${Math.round(v.n/people*100)}%"></i></span><b>${v.n} คน · ${Math.round(v.n/people*100)}%</b>${v.also.length?`<small>/ ${esc(v.also.join(' / '))}</small>`:''}</div>`).join('')+(votes.length>6?`<p class="ph">และอีก ${votes.length-6} ชื่อ</p>`:'');
     const ul=el.querySelector('ul');
     const atBottom=ul.scrollHeight-ul.scrollTop-ul.clientHeight<30;
     ul.innerHTML=list.length?list.map(x=>`<li class="${x.user_id===me?'me':''}"><span class="av" aria-hidden="true">${esc(ini(x.name))}</span><div class="bd">${x.user_id===me?`<button class="x" data-id="${esc(x.id)}" aria-label="ลบคำทาย">ลบ</button>`:''}<span class="who">${esc(nm(x))}</span><span class="t">${esc(ago(x.created_at))}</span><div>${esc(x.text)}</div></div></li>`).join(''):'<li class="empty">เป็นคนแรกที่ทายสิ!</li>';
@@ -305,31 +314,36 @@ function render(){
   summary(sorted,by);
 }
 
-let sumRows=[],playRows=[];
+let sumRows=[],playRows=[],nameRows=[];
 function summary(sorted,by){
   if(!adminPw)return;
   sumRows=sorted.map(c=>{
     const list=by[c.id]||[],people=new Set(list.map(x=>x.user_id)).size,v=tally(list);
-    const topN=v[0]?.n||0,top=v.filter(x=>x.n===topN).map(x=>x.label),sec=v.find(x=>x.n<topN);
-    return {n:c.n,text:c.text,people,guesses:list.length,top,topN,pct:people?Math.round(topN/people*100):0,sec:sec?sec.label:'',secN:sec?sec.n:0};
+    const topN=v[0]?.n||0,top=v.filter(x=>x.n===topN),sec=v.find(x=>x.n<topN);
+    return {n:c.n,text:c.text,people,guesses:list.length,top,topN,pct:people?Math.round(topN/people*100):0,sec:sec?full(sec):'',secN:sec?sec.n:0};
   });
   const pl={};
   for(const g of guesses){const p=pl[g.user_id]||(pl[g.user_id]={name:g.name,clues:new Set(),n:0});p.name=g.name;p.clues.add(g.clue_id);p.n++}
   playRows=Object.values(pl).map(p=>({name:p.name,clues:p.clues.size,n:p.n})).sort((a,b)=>b.clues-a.clues||b.n-a.n||a.name.localeCompare(b.name,'th'));
+  const nm2=new Map((window.GAME_NAMES||[]).map(([label])=>[label,{label,forms:{},clues:new Set(),n:0}]));
+  for(const g of guesses){const v=nm2.get(window.gameName?.(g.text));if(!v)continue;const f=g.text.trim();v.forms[f]=(v.forms[f]||0)+1;v.clues.add(g.clue_id);v.n++}
+  nameRows=[...nm2.values()].map(v=>({...names(v),clues:v.clues.size,n:v.n}));
+  $('#nameTable tbody').innerHTML=nameRows.map((r,k)=>`<tr><td>${k+1}</td><td class="c"><span class="topn">${esc(r.label)}</span>${r.also.length?' / '+esc(r.also.join(' / ')):''}</td><td>${r.n}</td><td>${r.clues}</td></tr>`).join('');
   const empty=sumRows.filter(r=>!r.people).length;
   $('#kpis').innerHTML=[[sumRows.length,'คำใบ้'],[playRows.length,'คนร่วมทาย'],[guesses.length,'คำทายทั้งหมด'],[empty,'คำใบ้ที่ยังไม่มีคนทาย']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
-  $('#sumTable tbody').innerHTML=sumRows.map(r=>`<tr><td>#${r.n}</td><td class="c">${esc(r.text)}</td><td>${r.topN?`<span class="topn">${esc(r.top.join(', '))}</span> · ${r.topN} คน (${r.pct}%)${r.top.length>1?'<div class="tie">คะแนนเสมอ</div>':''}<div class="bar1" style="width:${r.pct}%"></div>`:'<span class="zero">ยังไม่มีคนทาย</span>'}</td><td>${r.secN?`${esc(r.sec)} · ${r.secN} คน`:''}</td><td>${r.people}</td></tr>`).join('');
+  $('#sumTable tbody').innerHTML=sumRows.map(r=>`<tr><td>#${r.n}</td><td class="c">${esc(r.text)}</td><td>${r.topN?`${r.top.map(x=>`<span class="topn">${esc(x.label)}</span>${x.also.length?' / '+esc(x.also.join(' / ')):''}`).join('<br>')}<div>${r.topN} คน (${r.pct}%)</div>${r.top.length>1?'<div class="tie">คะแนนเสมอ</div>':''}<div class="bar1" style="width:${r.pct}%"></div>`:'<span class="zero">ยังไม่มีคนทาย</span>'}</td><td>${r.secN?`${esc(r.sec)} · ${r.secN} คน`:''}</td><td>${r.people}</td></tr>`).join('');
   $('#playTable tbody').innerHTML=playRows.length?playRows.slice(0,20).map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${p.clues} / ${sumRows.length}</td><td>${p.n}</td></tr>`).join(''):'<tr><td colspan="4" class="zero">ยังไม่มีใครทาย</td></tr>';
 }
 const csvCell=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 const toCsv=rows=>'\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
-function sumTable(){return [['ข้อ','คำใบ้','ชื่อที่ถูกโหวตมากสุด','จำนวนคนโหวต','เปอร์เซ็นต์','อันดับ 2','โหวตอันดับ 2','คนทายทั้งหมด','คำทายทั้งหมด'],...sumRows.map(r=>[r.n,r.text,r.top.join(' / '),r.topN,r.pct+'%',r.sec,r.secN||'',r.people,r.guesses])]}
+function sumTable(){return [['ข้อ','คำใบ้','ชื่อที่ถูกโหวตมากสุด','จำนวนคนโหวต','เปอร์เซ็นต์','อันดับ 2','โหวตอันดับ 2','คนทายทั้งหมด','คำทายทั้งหมด'],...sumRows.map(r=>[r.n,r.text,r.top.map(full).join(' | '),r.topN,r.pct+'%',r.sec,r.secN||'',r.people,r.guesses])]}
 function saveFile(name,text){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=name;
   document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`};
 $('#csvSum').addEventListener('click',()=>{saveFile('guess-me-summary_'+stamp()+'.csv',toCsv(sumTable()));$('#sumMsg').textContent='ดาวน์โหลดแล้ว'});
+$('#csvNames').addEventListener('click',()=>{saveFile('guess-me-names_'+stamp()+'.csv',toCsv([['ชื่อหลัก','ชื่อหลัก / ชื่อที่คนพิมพ์มา','ถูกทายกี่ครั้ง','ในกี่ข้อ'],...nameRows.map(r=>[r.label,full(r),r.n,r.clues])]));$('#sumMsg').textContent='ดาวน์โหลดแล้ว'});
 $('#csvAll').addEventListener('click',()=>{
   const cn={};for(const c of clues)cn[c.id]=c;
   const rows=[['ข้อ','คำใบ้','ชื่อคนทาย','คำทาย','นับเป็น','เวลา'],...guesses.map(g=>[cn[g.clue_id]?.n??'',cn[g.clue_id]?.text??'',g.name,g.text,window.gameName?.(g.text)||'',new Date(g.created_at).toLocaleString('th-TH')])];

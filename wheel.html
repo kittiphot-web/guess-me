@@ -41,6 +41,7 @@ main{position:relative;flex:1;display:grid;grid-template-columns:auto minmax(0,1
 .v span:first-child{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .v .tr{height:18px;border-radius:9px;background:var(--deep);overflow:hidden}
 .v i{display:block;height:100%;border-radius:9px;background:var(--gold)}
+.v small{grid-column:1/-1;margin-top:-8px;font-size:.72em;line-height:1.4;color:#cfe0d8;overflow-wrap:anywhere}
 .v b{white-space:nowrap}
 footer{position:relative;background:var(--deep);padding:12px 28px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:15px}
 footer label{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
@@ -193,10 +194,12 @@ function spin(){
 // นับโหวตแบบเดียวกับหน้าเกม
 const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,'');
 const key=s=>norm(s).replace(/^(พี่|น้อง|คุณ|khun|k\.|p'|p\.)/,'').replace(/[.!?,'"“”ๆ]+$/,'')||norm(s);
+// ชื่อหลัก ตามด้วยทุกแบบที่คนพิมพ์มา เช่น กิ๊ฟ / พี่กิ๊ฟ / พี่กิฟ
+const names=v=>{const f=Object.entries(v.forms).sort((a,b)=>b[1]-a[1]).map(x=>x[0]),label=v.label||f[0];return{label,also:f.filter(x=>x!==label)}};
 function tally(list){
   const m=new Map();
   for(const x of list){const who=window.gameName?.(x.text),k=who?"="+who:key(x.text);if(!k)continue;let v=m.get(k);if(!v)m.set(k,v={who:new Set(),forms:{},label:who});v.who.add(x.user_id);const f=x.text.trim();v.forms[f]=(v.forms[f]||0)+1}
-  return [...m.values()].map(v=>({n:v.who.size,label:v.label||Object.entries(v.forms).sort((a,b)=>b[1]-a[1])[0][0]})).sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label,'th'));
+  return [...m.values()].map(v=>({n:v.who.size,...names(v)})).sort((a,b)=>b.n-a.n||a.label.localeCompare(b.label,'th'));
 }
 $('#showVotes').addEventListener('click',async()=>{
   const box=$('#votes'),c=current;
@@ -206,7 +209,7 @@ $('#showVotes').addEventListener('click',async()=>{
     const g=await api('guesses?select=user_id,text&order=created_at&clue_id=eq.'+encodeURIComponent(c.id));
     if(c!==current)return;
     const v=tally(g),people=new Set(g.map(x=>x.user_id)).size;
-    box.innerHTML=v.length?v.slice(0,5).map(x=>`<div class="v"><span>${esc(x.label)}</span><span class="tr"><i style="width:${Math.round(x.n/people*100)}%"></i></span><b>${x.n} คน</b></div>`).join('')+`<p>มีคนทายข้อนี้ ${people} คน${v.length>5?' และยังมีชื่ออื่นอีก '+(v.length-5)+' ชื่อ':''}</p>`:'ข้อนี้ยังไม่มีคนทาย';
+    box.innerHTML=v.length?v.slice(0,5).map(x=>`<div class="v"><span>${esc(x.label)}</span><span class="tr"><i style="width:${Math.round(x.n/people*100)}%"></i></span><b>${x.n} คน</b>${x.also.length?`<small>/ ${esc(x.also.join(' / '))}</small>`:''}</div>`).join('')+`<p>มีคนทายข้อนี้ ${people} คน${v.length>5?' และยังมีชื่ออื่นอีก '+(v.length-5)+' ชื่อ':''}</p>`:'ข้อนี้ยังไม่มีคนทาย';
   }catch(e){if(c===current)box.textContent='โหลดผลโหวตไม่ได้: '+e.message}
 });
 
